@@ -677,10 +677,26 @@ func runDevnetShim(
 		fmt.Fprintf(w, "%s", enode)
 	})
 
-	// /enr returns EL ENR for backward compat
+	// /enr returns the CL ENR when CL is configured, else the EL ENR.
+	//
+	// Consumers that used /enr against pre-split bootnodoor (where a single
+	// ENR carried both `eth` and `eth2` fields) relied on it to bootstrap CL
+	// clients — notably ethpandaops/ethereum-package's bootnodoor_launcher,
+	// which feeds this ENR straight into `--boot-nodes` / `--bootstrap-node`
+	// for lighthouse / prysm / etc. Serving the EL ENR here silently breaks
+	// those CL clients: their bootstrap ENR would have `eth` instead of
+	// `eth2` and they'd never discover peers via the bootnode.
+	//
+	// Prefer CL to keep existing integrations working; fall back to EL when
+	// CL isn't configured.
 	http.HandleFunc("/enr", func(w http.ResponseWriter, r *http.Request) {
-		logger.Infof("Serving EL ENR to %s", r.RemoteAddr)
 		w.Header().Set("Content-Type", "text/plain")
+		if clENRString != "" {
+			logger.Infof("Serving CL ENR to %s via /enr", r.RemoteAddr)
+			fmt.Fprintf(w, "%s", clENRString)
+			return
+		}
+		logger.Infof("Serving EL ENR to %s via /enr (CL not configured)", r.RemoteAddr)
 		fmt.Fprintf(w, "%s", elENRString)
 	})
 
