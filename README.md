@@ -96,7 +96,8 @@ go build -o bootnodoor ./cmd/bootnodoor
 ```bash
 ./bootnodoor \
   --private-key "$(openssl rand -hex 32)" \
-  --bind-port 30303 \
+  --el-bind-port 30303 \
+  --cl-bind-port 9000 \
   --enr-ip $(curl -s ifconfig.me) \
   --el-config ./config-mainnet-el.json \
   --el-genesis-hash 0xd4e56740f876aef8c010b86a40d5f56745a118d0906a34e69aec8c0db1cb8fa3 \
@@ -107,12 +108,14 @@ go build -o bootnodoor ./cmd/bootnodoor
   --web-ui
 ```
 
+EL and CL are enabled independently by passing `--el-config` and/or `--cl-config`. Omit a config to disable that layer.
+
 #### Execution Layer Only (e.g., for Ethereum mainnet/testnets)
 
 ```bash
 ./bootnodoor \
   --private-key "$(openssl rand -hex 32)" \
-  --bind-port 30303 \
+  --el-bind-port 30303 \
   --enr-ip $(curl -s ifconfig.me) \
   --el-config ./config-mainnet-el.json \
   --el-genesis-hash 0xd4e56740f876aef8c010b86a40d5f56745a118d0906a34e69aec8c0db1cb8fa3 \
@@ -127,7 +130,7 @@ go build -o bootnodoor ./cmd/bootnodoor
 ```bash
 ./bootnodoor \
   --private-key "$(openssl rand -hex 32)" \
-  --bind-port 9000 \
+  --cl-bind-port 9000 \
   --enr-ip $(curl -s ifconfig.me) \
   --cl-config ./config-mainnet-cl.yaml \
   --genesis-validators-root 0x4b363db94e286120d76eb905340fdd4e54bfe9f06bf33ff6cf5ad27f511bfe95 \
@@ -173,15 +176,18 @@ go build -o bootnodoor ./cmd/bootnodoor
 
 #### Network Binding
 
-- `--bind-addr <ip>`: IP address to bind UDP socket (default: `0.0.0.0`)
-- `--bind-port <port>`: UDP port to bind (default: `30303`)
+EL and CL bind to independent UDP ports so their ENRs can be served with layer-specific fields (EL advertises `eth`, CL advertises `eth2`).
+
+- `--bind-addr <ip>`: IP address to bind UDP socket for both layers (default: `0.0.0.0`)
+- `--el-bind-port <port>`: UDP port for EL discovery: discv4 + discv5 (default: `30303`)
+- `--cl-bind-port <port>`: UDP port for CL discovery: discv5 only (default: `9000`)
 - `--enr-ip6 <ip>`: Optional IPv6 address to advertise
-- `--enr-port <port>`: UDP port to advertise (default: use `--bind-port`)
+- `--el-enr-port <port>`: UDP port to advertise in EL ENR (default: `--el-bind-port`)
+- `--cl-enr-port <port>`: UDP port to advertise in CL ENR (default: `--cl-bind-port`)
 
 #### Protocol Selection
 
-- `--enable-el`: Enable execution bootnode (default: `true`)
-- `--enable-cl`: Enable consensus bootnode (default: `true`)
+Each layer is enabled by providing its config. Pass `--el-config` to enable EL, `--cl-config` to enable CL, or both for dual-stack. At least one of the two is required.
 
 #### Node Database
 
@@ -234,7 +240,8 @@ go build -o bootnodoor ./cmd/bootnodoor
 ```bash
 ./bootnodoor \
   --private-key "$(openssl rand -hex 32)" \
-  --bind-port 30303 \
+  --el-bind-port 30303 \
+  --cl-bind-port 9000 \
   --enr-ip $(curl -s ifconfig.me) \
   --el-config ./configs/mainnet-el.json \
   --el-genesis-hash 0xd4e56740f876aef8c010b86a40d5f56745a118d0906a34e69aec8c0db1cb8fa3 \
@@ -253,7 +260,7 @@ go build -o bootnodoor ./cmd/bootnodoor
   --cl-config ./configs/sepolia-cl.yaml \
   --genesis-validators-root 0xd8ea171f3c94aea21ebc42a1ed61052acf3f9209c00e4efbaaddac09ed9b8078 \
   --private-key "$(openssl rand -hex 32)" \
-  --bind-port 9000 \
+  --cl-bind-port 9000 \
   --enr-ip $(curl -s ifconfig.me) \
   --nodedb ./data/sepolia-cl.db \
   --web-ui
@@ -267,7 +274,7 @@ go build -o bootnodoor ./cmd/bootnodoor
   --el-genesis-hash 0xb5f7f912443c940f21fd611f12828d75b534364ed9e95ca4e307729a4661bde4 \
   --el-genesis-time 1695902100 \
   --private-key "$(openssl rand -hex 32)" \
-  --bind-port 30303 \
+  --el-bind-port 30303 \
   --enr-ip $(curl -s ifconfig.me) \
   --nodedb ./data/holesky-el.db \
   --web-ui
@@ -281,7 +288,7 @@ go build -o bootnodoor ./cmd/bootnodoor
   --genesis-validators-root 0x9143aa7c615a7f7115e2b6aac319c03529df8242ae705fba9df39b79c59fa8b1 \
   --private-key "1234567890123456789012345678901212345678901234567890123456789012" \
   --bind-addr 127.0.0.1 \
-  --bind-port 9000 \
+  --cl-bind-port 9000 \
   --enr-ip 127.0.0.1 \
   --log-level debug
 ```
